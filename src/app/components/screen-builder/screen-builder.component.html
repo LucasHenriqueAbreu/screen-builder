@@ -47,7 +47,12 @@
     "
   >
     @let comp = componentMatrix()[rowIdx][colIdx]; @if (comp) {
-    <div class="component-box">
+    <div
+      class="component-box"
+      cdkDrag
+      [cdkDragBoundary]="'.grid'"
+      (cdkDragEnded)="onDragEnd($event, comp)"
+    >
       <span>{{ comp.pageKey }}</span>
 
       <label>
@@ -69,6 +74,8 @@
           (input)="resizeComponent(comp, 'rowSpan', $any($event.target).value)"
         />
       </label>
+
+      <div class="resize-handle" (mousedown)="startResize($event, comp)"></div>
 
       <button (click)="removeComponentAt(rowIdx, colIdx)">x</button>
     </div>

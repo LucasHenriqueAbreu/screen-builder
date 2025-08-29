@@ -1,4 +1,4 @@
-import { DragDropModule } from '@angular/cdk/drag-drop';
+import { DragDropModule, CdkDragEnd } from '@angular/cdk/drag-drop';
 import { Component, input, signal, computed } from '@angular/core';
 import {
   AvailableComponent,
@@ -141,4 +141,109 @@ export class ScreenBuilderComponent {
       })
     );
   }
+
+  public onDragEnd(event: CdkDragEnd, comp: PositionedComponent): void {
+    const gridElement = document.querySelector('.grid') as HTMLElement;
+    if (!gridElement) return;
+
+    const rect = gridElement.getBoundingClientRect();
+    const cellWidth = rect.width / this.gridCols();
+    const cellHeight = rect.height / this.gridRows();
+
+    const offset = event.source.getFreeDragPosition();
+    const estimatedCol = Math.round(
+      (comp.col * cellWidth + offset.x) / cellWidth
+    );
+    const estimatedRow = Math.round(
+      (comp.row * cellHeight + offset.y) / cellHeight
+    );
+
+    const boundedRow = Math.max(
+      0,
+      Math.min(this.gridRows() - comp.rowSpan, estimatedRow)
+    );
+    const boundedCol = Math.max(
+      0,
+      Math.min(this.gridCols() - comp.colSpan, estimatedCol)
+    );
+
+    if (
+      !this.canPlaceComponentAt(
+        boundedRow,
+        boundedCol,
+        comp.rowSpan,
+        comp.colSpan
+      )
+    ) {
+      console.warn('Espaço ocupado ao mover!');
+      return;
+    }
+
+    this.layout.update((prev) =>
+      prev.map((c) => {
+        if (c === comp) {
+          return { ...c, row: boundedRow, col: boundedCol };
+        }
+        return c;
+      })
+    );
+  }
+  // --- Resize state and handlers ---
+  private resizingComponent: PositionedComponent | null = null;
+  private initialMouseX = 0;
+  private initialMouseY = 0;
+  private initialColSpan = 1;
+  private initialRowSpan = 1;
+
+  startResize(event: MouseEvent, comp: PositionedComponent): void {
+    event.preventDefault();
+    this.resizingComponent = comp;
+    this.initialMouseX = event.clientX;
+    this.initialMouseY = event.clientY;
+    this.initialColSpan = comp.colSpan;
+    this.initialRowSpan = comp.rowSpan;
+
+    window.addEventListener('mousemove', this.handleResizing);
+    window.addEventListener('mouseup', this.stopResize);
+  }
+
+  private handleResizing = (event: MouseEvent): void => {
+    if (!this.resizingComponent) return;
+
+    const gridElement = document.querySelector('.grid') as HTMLElement;
+    if (!gridElement) return;
+
+    const rect = gridElement.getBoundingClientRect();
+    const cellWidth = rect.width / this.gridCols();
+    const cellHeight = rect.height / this.gridRows();
+
+    const deltaX = event.clientX - this.initialMouseX;
+    const deltaY = event.clientY - this.initialMouseY;
+
+    const additionalCols = Math.round(deltaX / cellWidth);
+    const additionalRows = Math.round(deltaY / cellHeight);
+
+    const newColSpan = Math.min(
+      this.gridCols() - this.resizingComponent.col,
+      Math.max(1, this.initialColSpan + additionalCols)
+    );
+    const newRowSpan = Math.min(
+      this.gridRows() - this.resizingComponent.row,
+      Math.max(1, this.initialRowSpan + additionalRows)
+    );
+
+    this.layout.update((prev) =>
+      prev.map((c) =>
+        c === this.resizingComponent
+          ? { ...c, colSpan: newColSpan, rowSpan: newRowSpan }
+          : c
+      )
+    );
+  };
+
+  private stopResize = (): void => {
+    window.removeEventListener('mousemove', this.handleResizing);
+    window.removeEventListener('mouseup', this.stopResize);
+    this.resizingComponent = null;
+  };
 }
