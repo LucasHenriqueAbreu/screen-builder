@@ -1,0 +1,30 @@
+.grid {
+  display: grid;
+  margin-top: 1rem;
+  grid-auto-rows: 60px;
+  overflow: hidden;
+}
+
+.cell {
+  border: 1px dashed #ccc;
+  min-height: 60px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f9f9f9;
+}
+
+.component-box {
+  background: #e0e0e0;
+  padding: 0.5rem;
+  border-radius: 4px;
+  position: relative;
+}
+
+button {
+  margin-left: 0.5rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}

@@ -1,0 +1,92 @@
+<div class="layout-config">
+  <label>
+    Colunas:
+    <input
+      type="number"
+      min="1"
+      [value]="gridCols()"
+      (input)="gridCols.set($any($event.target).value)"
+    />
+  </label>
+  <label>
+    Linhas:
+    <input
+      type="number"
+      min="1"
+      [value]="gridRows()"
+      (input)="gridRows.set($any($event.target).value)"
+    />
+  </label>
+  <label>
+    Espaçamento:
+    <input
+      type="number"
+      min="0"
+      [value]="gap()"
+      (input)="gap.set($any($event.target).value)"
+    />
+  </label>
+</div>
+<div
+  class="grid"
+  [style.gap.px]="gap()"
+  [style.gridTemplateColumns]="'repeat(' + gridCols() + ', 1fr)'"
+  [style.gridTemplateRows]="'repeat(' + gridRows() + ', 60px)'"
+>
+  @for ( row of rowsArray(); let rowIdx = $index; track rowIdx;) { @for ( col of
+  colsArray();let colIdx = $index; track colIdx;) { @if (!isCellOccupied(rowIdx,
+  colIdx) || componentMatrix()[rowIdx][colIdx]) {
+  <div
+    class="cell"
+    [attr.data-coords]="rowIdx + ',' + colIdx"
+    [style.gridColumn]="
+      'span ' + (componentMatrix()[rowIdx][colIdx]?.colSpan || 1)
+    "
+    [style.gridRow]="
+      'span ' + (componentMatrix()[rowIdx][colIdx]?.rowSpan || 1)
+    "
+  >
+    @let comp = componentMatrix()[rowIdx][colIdx]; @if (comp) {
+    <div class="component-box">
+      <span>{{ comp.pageKey }}</span>
+
+      <label>
+        W:
+        <input
+          type="number"
+          min="1"
+          [value]="comp.colSpan"
+          (input)="resizeComponent(comp, 'colSpan', $any($event.target).value)"
+        />
+      </label>
+
+      <label>
+        H:
+        <input
+          type="number"
+          min="1"
+          [value]="comp.rowSpan"
+          (input)="resizeComponent(comp, 'rowSpan', $any($event.target).value)"
+        />
+      </label>
+
+      <button (click)="removeComponentAt(rowIdx, colIdx)">x</button>
+    </div>
+    } @else { @if (editingCell()?.row === rowIdx && editingCell()?.col ===
+    colIdx) {
+    <select (change)="confirmAddComponent($any($event.target).value)">
+      <option [ngValue]="null">-- Escolher componente --</option>
+      @for (comp of components(); track comp.pageKey) {
+      <option [value]="comp.pageKey">{{ comp.displayName }}</option>
+      }
+    </select>
+    } @else {
+    <button (click)="startCellSelection(rowIdx, colIdx)">+</button>
+    } }
+  </div>
+  } } }
+</div>
+
+<div class="actions">
+  <button (click)="saveLayout()">Salvar layout</button>
+</div>
